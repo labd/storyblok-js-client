@@ -443,6 +443,7 @@ class Storyblok {
 				const linksRes = await this.getStories({
 					per_page: chunkSize,
 					language: params.language,
+					fallback_lang: params.fallback_lang,
 					version: params.version,
 					by_uuids: chunks[chunkIndex].join(','),
 				})
@@ -486,6 +487,7 @@ class Storyblok {
 				const relationsRes = await this.getStories({
 					per_page: chunkSize,
 					language: params.language,
+					fallback_lang: params.fallback_lang,
 					version: params.version,
 					by_uuids: chunks[chunkIndex].join(','),
 					excluding_fields: params.excluding_fields,
