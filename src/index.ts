@@ -119,7 +119,7 @@ class Storyblok {
 		}
 		
 
-		let rateLimit: number | undefined = config.rateLimit;
+		const rateLimit: number | undefined = config.rateLimit;
 
 		if (config.richTextSchema) {
 			this.richTextResolver = new RichTextResolver(config.richTextSchema)
