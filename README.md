@@ -148,9 +148,12 @@ We added retro-compatibility when using `resolve_assets: 1` parameter under V2. 
   - (`responseInterceptor` Function, optional - You can pass a function and return the result. For security reasons, Storyblok client will deal only with the response interceptor.)
   - (`region` String, optional)
   - (`https` Boolean, optional)
-  - (`rateLimit` Integer, optional, defaults to 3 for management api and 5 for cdn api)
-  - (`timeout` Integer, optional)
+  - (`rateLimit` Number, option - MAPI ratelimit. Only applied when `oauthToken` is set. Limits max req. per second. If left empty, no throttling is applied.)
+  - (`cdnRatelimit` Number, option - API ratelimit. Limits max req. per second for non-cached responses. If left empty, no throttling is applied.)
+  - (`timeout` Integer, optional) API timeout. If no value is set no time out is applied.
   - (`maxRetries` Integer, optional, defaults to 5)
+  - (`retryDelay` Integer, optional) retry delay in ms. Defaults to 300
+  - (`maxDelay` Integer, optional) maximum retry delay. Be aware that retries are done with exponential backoff. Defaults to 2000.
   - (`richTextSchema` Object, optional - your custom schema for RichTextRenderer)
   - (`resolveNestedRelations` Boolean, optional - By default is true)
 - (`endpoint` String, optional)

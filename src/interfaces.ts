@@ -215,9 +215,12 @@ export interface ISbConfig {
 	timeout?: number
 	headers?: any
 	region?: string
+	retryDelay?: number
+	maxDelay?: number
 	maxRetries?: number
 	https?: boolean
 	rateLimit?: number
+	cdnRateLimit?: number
 	componentResolver?: (component: string, data: any) => void
 	richTextSchema?: ISbSchema
 	endpoint?: string
