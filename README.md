@@ -22,7 +22,6 @@ npm install @labdigital/storyblok-js-client
   - (`region` String, optional)
   - (`https` Boolean, optional)
   - (`rateLimit` Number, option - MAPI ratelimit. Only applied when `oauthToken` is set. Limits max req. per second. If left empty, no throttling is applied.)
-  - (`cdnRatelimit` Number, option - API ratelimit. Limits max req. per second for non-cached responses. If left empty, no throttling is applied.)
   - (`timeout` Integer, optional) API timeout. If no value is set no time out is applied.
   - (`maxRetries` Integer, optional, defaults to 5)
   - (`retryDelay` Integer, optional) retry delay in ms. Defaults to 300

@@ -119,13 +119,7 @@ class Storyblok {
 		}
 		
 
-		let rateLimit: number | undefined = config.cdnRateLimit
-
-		// rate limit can be set separately for cdn and management api
-		if (config.oauthToken && config.rateLimit) {
-			headers.set('Authorization', config.oauthToken)
-			rateLimit = config.rateLimit;
-		}
+		let rateLimit: number | undefined = config.rateLimit;
 
 		if (config.richTextSchema) {
 			this.richTextResolver = new RichTextResolver(config.richTextSchema)

@@ -220,7 +220,6 @@ export interface ISbConfig {
 	maxRetries?: number
 	https?: boolean
 	rateLimit?: number
-	cdnRateLimit?: number
 	componentResolver?: (component: string, data: any) => void
 	richTextSchema?: ISbSchema
 	endpoint?: string
