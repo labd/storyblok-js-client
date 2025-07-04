@@ -215,6 +215,8 @@ export interface ISbConfig {
 	timeout?: number
 	headers?: any
 	region?: string
+	retryDelay?: number
+	maxDelay?: number
 	maxRetries?: number
 	https?: boolean
 	rateLimit?: number

@@ -1,8 +1,10 @@
+import throttledQueue from './throttlePromise'
 import RichTextResolver from './richTextResolver'
 import { SbHelpers } from './sbHelpers'
 import SbFetch from './sbFetch'
 import { STORYBLOK_AGENT, STORYBLOK_JS_CLIENT_AGENT } from './constants'
 
+import Method from './constants'
 import {
 	ISbStoriesParams,
 	ISbCache,
@@ -15,6 +17,7 @@ import {
 	ISbStoryParams,
 	ISbContentMangmntAPI,
 	ISbNode,
+	ThrottleFn,
 	IMemoryType,
 	ICacheProvider,
 	ISbCustomFetch,
@@ -65,6 +68,8 @@ class Storyblok {
 	private client: SbFetch
 	private maxRetries: number
 	private retriesDelay: number
+	private maxDelay: number
+	private throttle: ThrottleFn | undefined
 	private accessToken: string
 	private cache: ISbCache
 	private helpers: SbHelpers
@@ -113,9 +118,7 @@ class Storyblok {
 			)
 		}
 
-		if (config.oauthToken) {
-			headers.set('Authorization', config.oauthToken)
-		}
+		const rateLimit: number | undefined = config.rateLimit
 
 		if (config.richTextSchema) {
 			this.richTextResolver = new RichTextResolver(config.richTextSchema)
@@ -128,7 +131,11 @@ class Storyblok {
 		}
 
 		this.maxRetries = config.maxRetries || 10
-		this.retriesDelay = 300
+		this.retriesDelay = config.retryDelay || 300
+		this.maxDelay = config.maxDelay || 2000
+		this.throttle = rateLimit
+			? throttledQueue(this.throttledRequest, rateLimit, 1000)
+			: undefined
 		this.accessToken = config.accessToken || ''
 		this.relations = {} as RelationsType
 		this.links = {} as LinksType
@@ -260,7 +267,11 @@ class Storyblok {
 
 		this.client.setFetchOptions(fetchOptions)
 
-		return this.client.post(url, params) as Promise<ISbResponseData>
+		return Promise.resolve(
+			this.throttle
+				? this.throttle('post', url, params)
+				: this.client.post(url, params)
+		)
 	}
 
 	public put(
@@ -272,7 +283,11 @@ class Storyblok {
 
 		this.client.setFetchOptions(fetchOptions)
 
-		return this.client.put(url, params) as Promise<ISbResponseData>
+		return Promise.resolve(
+			this.throttle
+				? this.throttle('put', url, params)
+				: this.client.put(url, params)
+		)
 	}
 
 	public delete(
@@ -284,7 +299,11 @@ class Storyblok {
 
 		this.client.setFetchOptions(fetchOptions)
 
-		return this.client.delete(url, params) as Promise<ISbResponseData>
+		return Promise.resolve(
+			this.throttle
+				? this.throttle('delete', url, params)
+				: this.client.delete(url, params)
+		)
 	}
 
 	public getStories(
@@ -593,7 +612,9 @@ class Storyblok {
 
 		return new Promise(async (resolve, reject) => {
 			try {
-				const res = await this.client.get(url, params) as any
+				const res = await (this.throttle
+					? this.throttle('get', url, params)
+					: this.client.get(url, params))
 				if (res.status !== 200) {
 					return reject(res)
 				}
@@ -634,8 +655,19 @@ class Storyblok {
 					retries = typeof retries === 'undefined' ? 0 : retries + 1
 
 					if (retries < this.maxRetries) {
-						console.log(`Hit rate limit. Retrying in ${this.retriesDelay/1000} seconds.`)
-						await this.helpers.delay(this.retriesDelay)
+						// Calculate exponential backoff delay with jitter
+						const baseDelay = this.retriesDelay
+						const exponentialDelay = baseDelay * Math.pow(2, retries - 1)
+						const jitter = Math.random() * 0.1 * exponentialDelay // 10% jitter
+						const finalDelay = Math.min(
+							exponentialDelay + jitter,
+							this.maxDelay
+						)
+
+						console.warn(
+							`Hit storyblok rate limit. Retrying in ${(finalDelay / 1000).toFixed(2)} seconds. (Attempt ${retries}/${this.maxRetries})`
+						)
+						await this.helpers.delay(finalDelay)
 						return this.cacheResponse(url, params, retries)
 							.then(resolve)
 							.catch(reject)
@@ -644,6 +676,14 @@ class Storyblok {
 				reject(error)
 			}
 		})
+	}
+
+	private throttledRequest(
+		type: Method,
+		url: string,
+		params: ISbStoriesParams
+	): Promise<unknown> {
+		return this.client[type](url, params)
 	}
 
 	public cacheVersions(): CachedVersions {
